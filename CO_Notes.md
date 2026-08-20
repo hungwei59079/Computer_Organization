@@ -137,3 +137,50 @@ myFunction_2:
     addi $sp, $sp, 8
     jr   $ra # explain later
 ```
+
+### Third Example: Conditioning
+Assembly only has the concept of "go to". If condition met, jump to a certain part of the assembly script, else it will just keep moving downward in the script. 
+
+The "labels" like `Else` doesn't mean anything in specific at all. It's just label, and it could be any other English word.
+
+For example, in C:
+```
+if (i == j) f = g + h; else f = g - h;
+```
+assuming f~j stored in `$s0` ~ `$s4`, respectively. 
+
+The assembly code is probably going to look like:
+```
+bne $s3 $s4 Else # Go to Else if condition met, therefore skipping the following part
+add $s0, s1, s2
+j Exit # Jump to exit, skip the Else part
+Else:
+    sub $s0, $s1, $s2
+Exit: 
+```
+
+#### Fourth Example: Loop
+
+#### Preliminary: Shifts and Bitwise logic:
+- `sll` and `slr`: Shift all the bits in the register to the left/right by a number of bits, and fill the emptied with 0. e.g., `sll $t2, $s0, 4` (the result saved in `$t2`)
+- `and`, `or`, and `nor`: Bitwise logic. e.g., `and $t0, $t1, $t2` (result saved in `$t0`).
+
+Consider
+```
+while (save[i] != k)
+    i += 1;
+```
+assuming that i and k correspond to registers $s3 and $s5 and the base of the array save is in $s6. 
+
+The assembly:
+```
+Loop: # Starting point for each fallback
+    sll $t1, $s3, 2 # Multiply i by 4
+    add $t1, $t1, $s6 # The address of save[i].
+     lw $t0, 0($t1) # Load value of save[i]. The reason of adding in previous line is because we can only put constant (here 0) in the offset.
+
+    beq $t0, $s5, Exit
+    addi $s3, $s3, 1 # i+=1
+    j Loop
+Exit: 
+```
