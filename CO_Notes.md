@@ -156,10 +156,19 @@ add $s0, s1, s2
 j Exit # Jump to exit, skip the Else part
 Else:
     sub $s0, $s1, $s2
-Exit: 
+Exit:
 ```
 
-#### Fourth Example: Loop
+To implement conditioning like larger than or less than, MIPS use `slt` and `slti` along with beq and bne. 
+For example, if we want `i < j` in the if statement instead of `i == j` in the example above, we do:
+
+```
+slt $t0, $s3, $s4 # t0 = 1 if $s3 < $s4
+beq $zero $t0 Else # if $t0 = 0 go to Else, meaning don't go to else if $s3 < $s4 (i < j)
+```
+
+
+### Fourth Example: Loop
 
 #### Preliminary: Shifts and Bitwise logic:
 - `sll` and `slr`: Shift all the bits in the register to the left/right by a number of bits, and fill the emptied with 0. e.g., `sll $t2, $s0, 4` (the result saved in `$t2`)
@@ -184,3 +193,43 @@ Loop: # Starting point for each fallback
     j Loop
 Exit: 
 ```
+
+### Fifth Example: Function calls - Leaf example (no other function calls below it) and an example of register spilling
+- `jal`: Saves the address of the next instruction in $ra, and then jump to a label
+- `jr` : Jump back to the address of an instruction, usually `$ra`.
+
+Consider a program in C++:
+```
+int leaf_example(int g, int h, int i, int j){
+    int f;
+    f = (g+h) - (i+j);
+    return f;
+}
+
+int main(){
+    A = leaf_example(1, 2, 3, 4);
+    printf("Output: %d\n", A);
+    return 0;
+}
+```
+
+If we put `f` in the s registers instead of temp ones, then we need to preserve the values in registers. For example:
+```
+leaf_example:
+    add $sp, $sp, -4
+    sw $s1, 0($sp)
+    add $t0, $a0, $a1
+    add $t1, $a2, $a3
+    sub $s1, $t0, $t1
+    add $v0 $s1, $zero # save f into return register
+    lw $s1, 0($sp) 
+    add $sp, $sp, 4
+    jr $ra
+
+jal leaf_example
+add $t0, $v0, $zero # Save $v0 into a temp register
+[Some calls related to $t0 that I haven't learned]
+addi $v0, $zero, 0 # Return 0? 
+```
+
+We allocated 4 bytes to store the old contents in `$s1`. Technically we might need to allocate memory for `F` to but I think in this case, directly putting it in the register would do? 
