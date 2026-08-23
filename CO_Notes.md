@@ -229,7 +229,43 @@ leaf_example:
 jal leaf_example
 add $t0, $v0, $zero # Save $v0 into a temp register
 [Some calls related to $t0 that I haven't learned]
-addi $v0, $zero, 0 # Return 0? 
+# Return 0 part is depending on system/compiler
 ```
 
 We allocated 4 bytes to store the old contents in `$s1`. Technically we might need to allocate memory for `F` to but I think in this case, directly putting it in the register would do? 
+
+### Sixth Example: Nested Procedure
+Consider function that calculates factorial:
+```
+int fact (int n) 
+{ 
+if (n < 1) return (1); 
+else return (n * fact(n – 1)); 
+}
+```
+translates to: 
+```
+fact: 
+    addi $sp, $sp, –8 # adjust stack for 2 items
+    sw $ra, 4($sp) # save the return address
+    sw $a0, 0($sp) # save the argument
+
+    # If n>=1:
+    slti $t0,$a0,1 # test for n < 1
+    beq $t0,$zero,L1 # if n >= 1, go to L1
+
+    # Return 1:
+    addi $v0,$zero,1 # return 1
+    addi $sp,$sp,8 # pop 2 items off stack
+    jr $ra # return to caller
+
+L1:
+    addi $a0,$a0,–1   
+    jal  fact
+    lw $a0, 0($sp) # return from jal: restore argument n 
+    lw $ra, 4($sp) # restore the return address 
+    addi $sp, $sp, 8 # adjust stack pointer to pop 2 items
+
+    mul $v0,$a0,$v0 # This command is psuedo
+    jr $ra
+```
