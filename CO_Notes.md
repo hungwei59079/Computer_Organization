@@ -269,3 +269,40 @@ L1:
     mul $v0,$a0,$v0 # This command is psuedo
     jr $ra
 ```
+
+### Seventh Example: Strings
+Strings are usually encoded with ASCII, so we only need a byte instead of a word to represent a character. MIPS provides the instruction `lb` and `sb` for loading and saving a byte at once. 
+
+However, the register is still 32-bit, so loading only fills the 8 lowest bits, while the 24 bits are populated with zeros or the 8th bit (topmost bit of the byte), depending on whether `lb` or `lbu` is used. 
+
+The purpose of having two instructions for byte loading is because this instruction can also be used for short integers. Use `lbu` for unsigned short and `lb` for signed short. 
+
+```
+void strcpy (char x[], char y[]) 
+{ 
+int i; 
+i = 0; 
+while ((x[i] = y[i]) != ‘\0’) /* copy & test byte */ 
+i += 1; 
+}
+```
+Implementation:
+```
+strcpy: 
+    addi $sp,$sp,–4 # adjust stack for 1 more item 
+    sw $s0, 0($sp) # save $s0
+    add $s0,$zero,$zero
+L1:
+    add $t1,$s0,$a1 # address of y[i] in $t1
+    lbu $t2, 0($t1) # $t2 = y[i]
+    add $t3,$s0,$a0 # address of x[i] in $t3 
+    sb $t2, 0($t3) # x[i] = y[i]
+    beq $t2,$zero,L2
+    addi $s0, $s0,1 # i = i + 1
+    j L1  
+
+L2:
+    lw $s0, 0($sp) 
+    addi $sp,$sp,4 # pop 1 word off stack 
+    jr $ra 
+```
